@@ -1,165 +1,105 @@
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.Arrays;
-
 
 public class Main {
 
+    private static Path findExecutable(String command) {
+        String pathEnv = System.getenv("PATH");
 
-    private static final Set<String> BUILTINS =
-            new HashSet<String>(
-                    Arrays.asList("echo", "exit", "type")
-            );
-
-
-    public static void main(String[] args) {
-
-
-        Scanner scanner = new Scanner(System.in);
-
-
-        while (true) {
-
-
-            System.out.print("$ ");
-
-
-            String input = scanner.nextLine();
-
-
-            if (input.trim().isEmpty()) {
-                continue;
-            }
-
-
-            String[] parts = input.split("\\s+");
-            String command = parts[0];
-
-
-            switch (command) {
-
-
-                case "echo":
-                    if (parts.length > 1) {
-                        System.out.println(input.substring(5));
-                    } else {
-                        System.out.println();
-                    }
-                    break;
-
-
-                case "exit":
-                    System.exit(0);
-                    break;
-
-
-                case "type":
-                    if (parts.length > 1) {
-                        handleType(parts[1]);
-                    }
-                    break;
-
-
-                default:
-                    runExternal(parts, command);
-            }
-        }
-    }
-
-
-    private static void handleType(String cmd) {
-
-
-        if (BUILTINS.contains(cmd)) {
-            System.out.println(cmd + " is a shell builtin");
-            return;
-        }
-
-
-        File executable = findExecutable(cmd);
-
-
-        if (executable != null) {
-            System.out.println(cmd + " is " + executable.getAbsolutePath());
-        } else {
-            System.out.println(cmd + ": not found");
-        }
-    }
-
-
-    private static File findExecutable(String command) {
-
-
-        String path = System.getenv("PATH");
-
-
-        if (path == null) {
+        if (pathEnv == null) {
             return null;
         }
 
+        String[] paths = pathEnv.split(File.pathSeparator);
 
-        String[] directories =
-                path.split(
-                        java.util.regex.Pattern.quote(
-                                File.pathSeparator
-                        )
-                );
+        for (String dir : paths) {
+            Path candidate = Paths.get(dir, command);
 
-
-        for (String dir : directories) {
-
-
-            File file = new File(dir, command);
-
-
-            if (file.exists()
-                    && file.isFile()
-                    && file.canExecute()) {
-
-
-                return file;
+            if (Files.exists(candidate) && Files.isExecutable(candidate)) {
+                return candidate;
             }
         }
-
 
         return null;
     }
 
+    public static void main(String[] args) throws Exception {
+        Scanner scanner = new Scanner(System.in);
 
-    private static void runExternal(
-            String[] commandParts,
-            String command
-    ) {
+        while (true) {
+            System.out.print("$ ");
 
+            String input = scanner.nextLine().trim();
 
-        File executable = findExecutable(command);
+            if (input.isEmpty()) {
+                continue;
+            }
 
+            String[] parts = input.split("\\s+");
+            String command = parts[0];
 
-        if (executable == null) {
-            System.out.println(command + ": command not found");
-            return;
-        }
+            // exit builtin
+            if (command.equals("exit")) {
+                break;
+            }
 
+            // pwd builtin
+            if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+                continue;
+            }
 
-        try {
+            // type builtin
+            if (command.equals("type")) {
+                if (parts.length < 2) {
+                    continue;
+                }
 
+                String target = parts[1];
 
-            ProcessBuilder pb =
-                    new ProcessBuilder(commandParts);
+                if (target.equals("exit") || target.equals("type") || target.equals("pwd")) {
+                    System.out.println(target + " is a shell builtin");
+                } else {
+                    Path executable = findExecutable(target);
 
+                    if (executable != null) {
+                        System.out.println(target + " is " + executable);
+                    } else {
+                        System.out.println(target + ": not found");
+                    }
+                }
 
-            pb.inheritIO();
+                continue;
+            }
 
+            // external command
+            Path executable = findExecutable(command);
 
-            Process process = pb.start();
+            if (executable == null) {
+                System.out.println(command + ": command not found");
+                continue;
+            }
 
+            List<String> cmd = new ArrayList<>();
+            cmd.add(executable.getFileName().toString());
+
+            for (int i = 1; i < parts.length; i++) {
+                cmd.add(parts[i]);
+            }
+
+            Process process = new ProcessBuilder(cmd)
+                    .directory(executable.getParent().toFile())
+                    .inheritIO()
+                    .start();
 
             process.waitFor();
-
-
-        } catch (Exception e) {
-            e.printStackTrace();
         }
-    }}
+
+        scanner.close();
+    }
+}
