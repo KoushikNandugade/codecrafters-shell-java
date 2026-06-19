@@ -1,3 +1,4 @@
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
@@ -9,7 +10,7 @@ public class Main {
 
     private static final Set<String> BUILTINS =
             new HashSet<String>(
-                    Arrays.asList("echo", "exit", "type", "pwd", "cd")
+                    Arrays.asList("echo", "exit", "type", "pwd", "cd", "jobs")
             );
 
 
@@ -39,6 +40,8 @@ public class Main {
 
             String redirectFile = null;
 String errorRedirectFile = null;
+boolean appendOutput = false;
+boolean appendError = false;
 
 
             String[] parts = parseCommand(input);
@@ -50,39 +53,63 @@ String errorRedirectFile = null;
     if (parts[i].equals(">") || parts[i].equals("1>")) {
 
 
-        redirectFile = parts[i + 1];
+    redirectFile = parts[i + 1];
+    appendOutput = false;
 
 
-        String[] newParts = new String[i];
+    String[] newParts = new String[i];
+    System.arraycopy(parts, 0, newParts, 0, i);
 
 
-        System.arraycopy(parts, 0, newParts, 0, i);
+    parts = newParts;
+    break;
+}
 
 
-        parts = newParts;
+if (parts[i].equals(">>") || parts[i].equals("1>>")) {
 
 
-        break;
-    }
+    redirectFile = parts[i + 1];
+    appendOutput = true;
+
+
+    String[] newParts = new String[i];
+    System.arraycopy(parts, 0, newParts, 0, i);
+
+
+    parts = newParts;
+    break;
+}
+if (parts[i].equals("2>>")) {
+
+
+    errorRedirectFile = parts[i + 1];
+    appendError = true;
+
+
+    String[] newParts = new String[i];
+    System.arraycopy(parts, 0, newParts, 0, i);
+
+
+    parts = newParts;
+    break;
+}
 
 
     if (parts[i].equals("2>")) {
 
 
-        errorRedirectFile = parts[i + 1];
+    errorRedirectFile = parts[i + 1];
+    appendError = false;
 
 
-        String[] newParts = new String[i];
+    String[] newParts = new String[i];
+    System.arraycopy(parts, 0, newParts, 0, i);
 
 
-        System.arraycopy(parts, 0, newParts, 0, i);
-
-
-        parts = newParts;
-
-
-        break;
-    }
+    parts = newParts;
+    break;
+}
 }
 
 
@@ -120,7 +147,11 @@ if (errorRedirectFile != null) {
                     }
 
 
-                    writeOutput(output.toString(), redirectFile);
+                    writeOutput(
+        output.toString(),
+        redirectFile,
+        appendOutput
+);
                     break;
 
 
@@ -129,13 +160,18 @@ if (errorRedirectFile != null) {
                     break;
 
 
+                    case "jobs":
+    break;
+
+
                 case "pwd":
 
 
                     writeOutput(
-                            currentDirectory.getAbsolutePath(),
-                            redirectFile
-                    );
+        currentDirectory.getAbsolutePath(),
+        redirectFile,
+        appendOutput
+);
                     break;
 
 
@@ -165,11 +201,13 @@ if (errorRedirectFile != null) {
 
 
                     runExternal(
-                            parts,
-                            command,
-                            redirectFile,
-                            errorRedirectFile
-                    );
+        parts,
+        command,
+        redirectFile,
+        errorRedirectFile,
+        appendOutput,
+        appendError
+);
             }
         }
     }
@@ -433,7 +471,9 @@ if (errorRedirectFile != null) {
         String[] commandParts,
         String command,
         String redirectFile,
-        String errorRedirectFile
+        String errorRedirectFile,
+        boolean appendOutput,
+        boolean appendError
 ) {
 
 
@@ -467,9 +507,23 @@ if (errorRedirectFile != null) {
         if (redirectFile != null) {
 
 
-            pb.redirectOutput(
+           if (appendOutput) {
+
+
+    pb.redirectOutput(
+            ProcessBuilder.Redirect.appendTo(
                     new File(redirectFile)
-            );
+            )
+    );
+
+
+} else {
+
+
+    pb.redirectOutput(
+            new File(redirectFile)
+    );
+}
 
 
             pb.redirectError(
@@ -480,9 +534,23 @@ if (errorRedirectFile != null) {
         } else if (errorRedirectFile != null) {
 
 
-            pb.redirectError(
+           if (appendError) {
+
+
+    pb.redirectError(
+            ProcessBuilder.Redirect.appendTo(
                     new File(errorRedirectFile)
-            );
+            )
+    );
+
+
+} else {
+
+
+    pb.redirectError(
+            new File(errorRedirectFile)
+    );
+}
 
 
             pb.redirectOutput(
@@ -520,51 +588,49 @@ if (errorRedirectFile != null) {
 
 
     try {
-        new FileOutputStream(fileName, false).close();
+        new FileOutputStream(fileName, true).close();
     } catch (Exception e) {
         e.printStackTrace();
     }
 }
 
 
-    private static void writeOutput(
-            String content,
-            String redirectFile
-    ) {
+   private static void writeOutput(
+        String content,
+        String redirectFile,
+        boolean append
+) {
 
 
-        if (redirectFile == null) {
+    if (redirectFile == null) {
 
 
-            System.out.println(content);
+        System.out.println(content);
+        return;
+    }
 
 
-            return;
-        }
+    try {
 
 
-        try {
+        PrintStream ps =
+                new PrintStream(
+                        new FileOutputStream(
+                                redirectFile,
+                                append
+                        )
+                );
 
 
-            PrintStream ps =
-                    new PrintStream(
-                            new FileOutputStream(
-                                    redirectFile,
-                                    false
-                            )
-                    );
+        ps.println(content);
+        ps.close();
 
 
-            ps.println(content);
+    } catch (Exception e) {
 
 
-            ps.close();
-
-
-        } catch (Exception e) {
-
-
-            e.printStackTrace();
-        }
+        e.printStackTrace();
     }
 }
+}
+
