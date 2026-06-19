@@ -1,3 +1,6 @@
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -20,7 +23,28 @@ public class Main {
 
                 if (builtins.contains(command)) {
                     System.out.println(command + " is a shell builtin");
-                } else {
+                    continue;
+                }
+
+                String pathEnv = System.getenv("PATH");
+                String[] directories = pathEnv.split(File.pathSeparator);
+
+                boolean found = false;
+
+                for (String dir : directories) {
+                    Path executablePath = Path.of(dir, command);
+
+                    if (Files.exists(executablePath)
+                            && Files.isRegularFile(executablePath)
+                            && Files.isExecutable(executablePath)) {
+
+                        System.out.println(command + " is " + executablePath);
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found) {
                     System.out.println(command + ": not found");
                 }
             } else {
