@@ -55,13 +55,14 @@ public class Main {
             }
 
             List<String> cmd = new ArrayList<>();
-            cmd.add(executable.toString());
+            cmd.add(executable.getFileName().toString());
 
             for (int i = 1; i < parts.length; i++) {
                 cmd.add(parts[i]);
             }
 
             Process process = new ProcessBuilder(cmd)
+                    .directory(executable.getParent().toFile())
                     .inheritIO()
                     .start();
 
