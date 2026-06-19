@@ -15,9 +15,9 @@ public class Main {
             return null;
         }
 
-        String[] directories = pathEnv.split(File.pathSeparator);
+        String[] paths = pathEnv.split(File.pathSeparator);
 
-        for (String dir : directories) {
+        for (String dir : paths) {
             Path candidate = Paths.get(dir, command);
 
             if (Files.exists(candidate) && Files.isExecutable(candidate)) {
@@ -43,10 +43,37 @@ public class Main {
             String[] parts = input.split("\\s+");
             String command = parts[0];
 
+            // exit builtin
             if (command.equals("exit")) {
                 break;
             }
 
+            // type builtin
+            if (command.equals("type")) {
+                if (parts.length < 2) {
+                    continue;
+                }
+
+                String target = parts[1];
+
+                if (target.equals("exit")) {
+                    System.out.println("exit is a shell builtin");
+                } else if (target.equals("type")) {
+                    System.out.println("type is a shell builtin");
+                } else {
+                    Path executable = findExecutable(target);
+
+                    if (executable != null) {
+                        System.out.println(target + " is " + executable);
+                    } else {
+                        System.out.println(target + ": not found");
+                    }
+                }
+
+                continue;
+            }
+
+            // external command
             Path executable = findExecutable(command);
 
             if (executable == null) {
