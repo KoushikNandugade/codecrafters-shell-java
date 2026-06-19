@@ -55,7 +55,7 @@ public class Main {
 
             else if (command.equals("echo")) {
                 if (parts.length > 1) {
-                    System.out.println(input.substring(input.indexOf(" ") + 1));
+                    System.out.println(input.substring(input.indexOf(' ') + 1));
                 } else {
                     System.out.println();
                 }
@@ -71,7 +71,15 @@ public class Main {
                 }
 
                 String target = parts[1];
-                Path newDirectory = Path.of(target);
+                Path newDirectory;
+
+                if (Path.of(target).isAbsolute()) {
+                    newDirectory = Path.of(target);
+                } else {
+                    newDirectory = currentDirectory.resolve(target);
+                }
+
+                newDirectory = newDirectory.normalize();
 
                 if (Files.exists(newDirectory)
                         && Files.isDirectory(newDirectory)) {
