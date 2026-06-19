@@ -15,9 +15,9 @@ public class Main {
             return null;
         }
 
-        String[] paths = pathEnv.split(File.pathSeparator);
+        String[] directories = pathEnv.split(File.pathSeparator);
 
-        for (String dir : paths) {
+        for (String dir : directories) {
             Path candidate = Paths.get(dir, command);
 
             if (Files.exists(candidate) && Files.isExecutable(candidate)) {
@@ -34,18 +34,30 @@ public class Main {
         while (true) {
             System.out.print("$ ");
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine();
 
-            if (input.isEmpty()) {
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
-            String[] parts = input.split("\\s+");
+            String[] parts = input.trim().split("\\s+");
             String command = parts[0];
 
             // exit builtin
             if (command.equals("exit")) {
                 break;
+            }
+
+            // echo builtin
+            if (command.equals("echo")) {
+                for (int i = 1; i < parts.length; i++) {
+                    if (i > 1) {
+                        System.out.print(" ");
+                    }
+                    System.out.print(parts[i]);
+                }
+                System.out.println();
+                continue;
             }
 
             // pwd builtin
@@ -62,7 +74,10 @@ public class Main {
 
                 String target = parts[1];
 
-                if (target.equals("exit") || target.equals("type") || target.equals("pwd")) {
+                if (target.equals("exit")
+                        || target.equals("echo")
+                        || target.equals("type")
+                        || target.equals("pwd")) {
                     System.out.println(target + " is a shell builtin");
                 } else {
                     Path executable = findExecutable(target);
