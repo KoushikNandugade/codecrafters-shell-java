@@ -41,6 +41,14 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
+            if (!inSingleQuotes && !inDoubleQuotes && c == '\\') {
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+                continue;
+            }
+
             if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 continue;
@@ -79,6 +87,10 @@ public class Main {
 
         while (true) {
             System.out.print("$ ");
+
+            if (!scanner.hasNextLine()) {
+                break;
+            }
 
             String input = scanner.nextLine();
 
@@ -169,14 +181,14 @@ public class Main {
                 }
 
                 List<String> cmd = new ArrayList<>();
-                cmd.add(executable.getFileName().toString());
+                cmd.add(executable.toString());
 
                 for (int i = 1; i < parts.size(); i++) {
                     cmd.add(parts.get(i));
                 }
 
                 Process process = new ProcessBuilder(cmd)
-                        .directory(executable.getParent().toFile())
+                        .directory(currentDirectory.toFile())
                         .inheritIO()
                         .start();
 
