@@ -46,6 +46,7 @@ public class Main {
         while (true) {
 
 
+            reapCompletedJobs();
             System.out.print("$ ");
 
 
@@ -195,10 +196,13 @@ if (errorRedirectFile != null) {
 case "jobs":
 
 
+    int n = jobs.size();
+
+
     List<Job> jobsToRemove = new ArrayList<>();
 
 
-    for (int i = 0; i < jobs.size(); i++) {
+    for (int i = 0; i < n; i++) {
 
 
         Job job = jobs.get(i);
@@ -207,9 +211,9 @@ case "jobs":
         char marker = ' ';
 
 
-        if (i == jobs.size() - 1) {
+        if (i == n - 1) {
             marker = '+';
-        } else if (i == jobs.size() - 2) {
+        } else if (i == n - 2) {
             marker = '-';
         }
 
@@ -758,5 +762,63 @@ jobs.add(
 
         e.printStackTrace();
     }
+}
+
+
+private static void reapCompletedJobs() {
+
+
+    List<Job> jobsToRemove = new ArrayList<>();
+
+
+    int n = jobs.size();
+
+
+    for (int i = 0; i < n; i++) {
+
+
+        Job job = jobs.get(i);
+
+
+        if (job.process.isAlive()) {
+            continue;
+        }
+
+
+        char marker = ' ';
+
+
+        if (i == n - 1) {
+            marker = '+';
+        } else if (i == n - 2) {
+            marker = '-';
+        }
+
+
+        String doneCommand = job.command;
+
+
+        if (doneCommand.endsWith(" &")) {
+            doneCommand =
+                    doneCommand.substring(
+                            0,
+                            doneCommand.length() - 2
+                    );
+        }
+
+
+        System.out.printf(
+                "[%d]%c  Done                    %s%n",
+                job.id,
+                marker,
+                doneCommand
+        );
+
+
+        jobsToRemove.add(job);
+    }
+
+
+    jobs.removeAll(jobsToRemove);
 }
 }
