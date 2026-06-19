@@ -73,7 +73,9 @@ public class Main {
                 String target = parts[1];
                 Path newDirectory;
 
-                if (Path.of(target).isAbsolute()) {
+                if (target.equals("~")) {
+                    newDirectory = Path.of(System.getenv("HOME"));
+                } else if (Path.of(target).isAbsolute()) {
                     newDirectory = Path.of(target);
                 } else {
                     newDirectory = currentDirectory.resolve(target);
