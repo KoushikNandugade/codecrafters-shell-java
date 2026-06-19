@@ -33,19 +33,28 @@ public class Main {
 
     private static List<String> parseCommand(String input) {
         List<String> tokens = new ArrayList<>();
-
         StringBuilder current = new StringBuilder();
+
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 continue;
             }
 
-            if (!inSingleQuotes && Character.isWhitespace(c)) {
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+
+            if (!inSingleQuotes
+                    && !inDoubleQuotes
+                    && Character.isWhitespace(c)) {
+
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -90,17 +99,13 @@ public class Main {
             }
 
             else if (command.equals("echo")) {
-                if (parts.size() > 1) {
-                    for (int i = 1; i < parts.size(); i++) {
-                        if (i > 1) {
-                            System.out.print(" ");
-                        }
-                        System.out.print(parts.get(i));
+                for (int i = 1; i < parts.size(); i++) {
+                    if (i > 1) {
+                        System.out.print(" ");
                     }
-                    System.out.println();
-                } else {
-                    System.out.println();
+                    System.out.print(parts.get(i));
                 }
+                System.out.println();
             }
 
             else if (command.equals("pwd")) {
