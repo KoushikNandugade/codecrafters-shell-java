@@ -195,15 +195,13 @@ if (errorRedirectFile != null) {
 case "jobs":
 
 
+    List<Job> jobsToRemove = new ArrayList<>();
+
+
     for (int i = 0; i < jobs.size(); i++) {
 
 
         Job job = jobs.get(i);
-
-
-        if (!job.process.isAlive()) {
-            continue;
-        }
 
 
         char marker = ' ';
@@ -216,13 +214,46 @@ case "jobs":
         }
 
 
-        System.out.printf(
-                "[%d]%c  Running                 %s%n",
-                job.id,
-                marker,
-                job.command
-        );
+        if (job.process.isAlive()) {
+
+
+            System.out.printf(
+                    "[%d]%c  Running                 %s%n",
+                    job.id,
+                    marker,
+                    job.command
+            );
+
+
+        } else {
+
+
+            String doneCommand = job.command;
+
+
+            if (doneCommand.endsWith(" &")) {
+                doneCommand =
+                        doneCommand.substring(
+                                0,
+                                doneCommand.length() - 2
+                        );
+            }
+
+
+            System.out.printf(
+                    "[%d]%c  Done                    %s%n",
+                    job.id,
+                    marker,
+                    doneCommand
+            );
+
+
+            jobsToRemove.add(job);
+        }
     }
+
+
+    jobs.removeAll(jobsToRemove);
 
 
     break;
@@ -729,4 +760,3 @@ jobs.add(
     }
 }
 }
-
