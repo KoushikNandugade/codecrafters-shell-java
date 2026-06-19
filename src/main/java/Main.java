@@ -1,5 +1,3 @@
-Starting background jobs 
-
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -583,6 +581,11 @@ if (errorRedirectFile != null) {
 
             pb.inheritIO();
         }
+
+
+        if (redirectFile == null && errorRedirectFile == null) {
+    pb.inheritIO();
+}
 
 
         Process process = pb.start();
